@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎉 С Днем Рождения, Артём! 🎉</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Welcome Page -->
+        <div class="welcome-page" id="welcomePage">
+            <h1>🎂 С Днем Рождения, Артём! 🎂</h1>
+            <p class="birthday-subtitle">Это твой особенный подарок!</p>
+            <p class="from-signature">От Романа и Ванессы ❤️</p>
+            <div class="rules">
+                <h3>Что тебя ждет:</h3>
+                <ul>
+                    <li>3 головоломки в стиле LinkedIn Games</li>
+                    <li>Таймер запустится после нажатия "Начать"</li>
+                    <li>Пройди за 2.5 минуты или быстрее</li>
+                    <li>Получи свой именной подарок!</li>
+                </ul>
+            </div>
+            <button class="btn-start" onclick="startGame()">🚀 Начать Квест!</button>
+        </div>
+
+        <!-- Game Page -->
+        <div class="game-page hidden" id="gamePage">
+            <div class="header">
+                <div class="progress-container">
+                    <span class="progress-label">Прогресс:</span>
+                    <span class="progress" id="progress">0/3</span>
+                </div>
+                <div class="timer-container">
+                    <span class="timer-label">⏱️ Время:</span>
+                    <span class="timer" id="timer">00:00</span>
+                </div>
+            </div>
+
+            <!-- Puzzle 1: Zip -->
+            <div class="puzzle" id="puzzle1">
+                <h2>Головоломка 1: Zip 🎯</h2>
+                <div id="zipBoard"></div>
+                <div class="feedback" id="feedback1"></div>
+                <div class="button-group">
+                    <button class="btn-secondary" onclick="resetZip()">🔄 Сброс</button>
+                    <button class="btn-primary" onclick="checkAnswer(1)">✓ Проверить</button>
+                </div>
+            </div>
+
+            <!-- Puzzle 2: Queens -->
+            <div class="puzzle hidden" id="puzzle2">
+                <h2>Головоломка 2: Queens ♛</h2>
+                <div id="queensBoard"></div>
+                <div class="feedback" id="feedback2"></div>
+                <div class="button-group">
+                    <button class="btn-secondary" onclick="resetQueens()">🔄 Сброс</button>
+                    <button class="btn-primary" onclick="checkAnswer(2)">✓ Проверить</button>
+                </div>
+            </div>
+
+            <!-- Puzzle 3: Tango -->
+            <div class="puzzle hidden" id="puzzle3">
+                <h2>Головоломка 3: Tango 🌙☀️</h2>
+                <div id="tangoBoard"></div>
+                <div class="feedback" id="feedback3"></div>
+                <div class="button-group">
+                    <button class="btn-secondary" onclick="resetTango()">🔄 Сброс</button>
+                    <button class="btn-primary" onclick="checkAnswer(3)">✓ Проверить</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Result Page -->
+        <div class="result-page hidden" id="resultPage">
+            <div class="result-content">
+                <div class="result-icon">🎉</div>
+                <h1 class="result-title" id="resultTitle">ПОЗДРАВЛЯЕМ, АРТЁМ!</h1>
+                <p class="result-message" id="resultMessage">Ты справился за отведенное время!</p>
+                <div class="result-stats">
+                    <div class="stat-item">
+                        <div class="stat-value" id="finalTime">0:00</div>
+                        <div class="stat-label">Твоё время</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">3/3</div>
+                        <div class="stat-label">Головоломок решено</div>
+                    </div>
+                </div>
+                <div class="certificate-section" id="certificateSection">
+                    <div class="voucher-box">
+                        <div class="voucher-icon">🎁</div>
+                        <h3>Твой подарок готов!</h3>
+                        <p>Нажми на кнопку, чтобы узнать, что тебя ждёт</p>
+                        <button class="btn-voucher" onclick="downloadVoucher()">📄 Открыть подарок</button>
+                    </div>
+                </div>
+                <button class="btn-secondary" onclick="retryGame()">🔄 Попробовать ещё раз</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
