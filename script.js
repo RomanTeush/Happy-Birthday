@@ -3,7 +3,6 @@ let gameState = {
     currentPuzzle: 1,
     completedPuzzles: 0,
     timerInterval: null,
-    // Zip state
     zipGrid: Array(6).fill().map(() => Array(6).fill(null)),
     zipPath: [],
     zipDrawing: false,
@@ -16,80 +15,94 @@ let gameState = {
         {num: 6, row: 2, col: 1},
         {num: 7, row: 3, col: 2}
     ],
-    // Queens state
     queensGrid: Array(6).fill().map(() => Array(6).fill(false)),
     queensRegions: [
         [0,0,0,1,1,1],
         [0,0,1,1,1,2],
-        [3,0,4,4,2,2],
-        [3,3,4,4,2,5],
-        [3,3,4,5,5,5],
-        [3,3,4,5,5,5]
+        [3,0,1,2,2,2],
+        [3,3,4,4,2,2],
+        [3,3,4,4,5,5],
+        [3,4,4,5,5,5]
     ],
-    // Tango state (0 = moon, 1 = sun, null = empty)
     tangoGrid: Array(6).fill().map(() => Array(6).fill(null)),
-    tangoSolution: [
-        [0, 0, 1, 1, 0, 1],
-        [0, 1, 0, 0, 1, 1],
-        [1, 1, 0, 1, 0, 0],
-        [0, 0, 1, 0, 1, 1],
-        [1, 1, 0, 0, 1, 0],
-        [1, 0, 1, 1, 0, 0]
-    ],
     tangoFixed: [
-        {row: 0, col: 0, value: 0},
-        {row: 0, col: 3, value: 1},
-        {row: 1, col: 0, value: 0},
-        {row: 1, col: 2, value: 0},
-        {row: 2, col: 1, value: 1},
-        {row: 2, col: 4, value: 0},
-        {row: 3, col: 3, value: 0},
-        {row: 4, col: 0, value: 1},
-        {row: 4, col: 5, value: 0},
-        {row: 5, col: 2, value: 1}
-    ]
+        [0,0,0], [0,3,1], [1,0,0], [1,2,0], [2,1,1], 
+        [2,4,0], [3,3,0], [4,0,1], [4,5,0], [5,2,1]
+    ],
+    tangoSolution: [
+        [0,0,1,1,0,1],
+        [0,1,0,0,1,1],
+        [1,1,0,1,0,0],
+        [0,0,1,0,1,1],
+        [1,1,0,0,1,0],
+        [1,0,1,1,0,0]
+    ],
+    answers: {
+        1: '26.955',
+        2: 'Формула 1',
+        3: 'Я',
+        4: 'Артем'
+    }
 };
 
 function startGame() {
     document.getElementById('welcomePage').classList.add('hidden');
     document.getElementById('gamePage').classList.remove('hidden');
+    
     gameState.startTime = Date.now();
     startTimer();
-    initializeZip();
+    
+    initZip();
+    initQueens();
+    initTango();
 }
 
 function startTimer() {
     gameState.timerInterval = setInterval(() => {
         const elapsed = Date.now() - gameState.startTime;
-        const minutes = Math.floor(elapsed / 60000);
-        const seconds = Math.floor((elapsed % 60000) / 1000);
+        const remaining = Math.max(0, 2.5 * 60 * 1000 - elapsed);
+        
+        const minutes = Math.floor(remaining / 60000);
+        const seconds = Math.floor((remaining % 60000) / 1000);
+        
         const timerElement = document.getElementById('timer');
-        timerElement.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-        if (minutes >= 2) {
+        timerElement.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        
+        if (remaining < 2 * 60 * 1000) {
             timerElement.style.color = '#ff6b6b';
+        }
+        
+        if (remaining === 0) {
+            clearInterval(gameState.timerInterval);
+            finishGame(false);
         }
     }, 100);
 }
 
 function updateProgress() {
-    document.getElementById('progress').textContent = `${gameState.completedPuzzles}/3`;
+    document.getElementById('progress').textContent = `${gameState.completedPuzzles}/7`;
 }
 
-// =============== ZIP PUZZLE ===============
+function showNextPuzzle() {
+    const current = document.getElementById(`puzzle${gameState.currentPuzzle}`);
+    current.classList.add('hidden');
+    
+    gameState.currentPuzzle++;
+    
+    if (gameState.currentPuzzle <= 7) {
+        const next = document.getElementById(`puzzle${gameState.currentPuzzle}`);
+        next.classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+        finishGame(true);
+    }
+}
 
-function initializeZip() {
-    const container = document.getElementById('zipBoard');
-    container.innerHTML = '';
-    gameState.zipGrid = Array(6).fill().map(() => Array(6).fill(null));
-    gameState.zipPath = [];
-    gameState.zipDrawing = false;
-    
-    gameState.zipNumbers.forEach(({num, row, col}) => {
-        gameState.zipGrid[row][col] = num;
-    });
-    
-    const grid = document.createElement('div');
-    grid.className = 'zip-grid';
+// ==================== ZIP PUZZLE ====================
+
+function initZip() {
+    const grid = document.getElementById('zipGrid');
+    grid.innerHTML = '';
     
     for (let row = 0; row < 6; row++) {
         for (let col = 0; col < 6; col++) {
@@ -100,137 +113,162 @@ function initializeZip() {
             
             const numberData = gameState.zipNumbers.find(n => n.row === row && n.col === col);
             if (numberData) {
-                cell.classList.add('has-number');
                 cell.textContent = numberData.num;
+                cell.classList.add('has-number');
             }
             
-            cell.addEventListener('mousedown', (e) => handleZipMouseDown(e, row, col));
-            cell.addEventListener('mouseenter', (e) => handleZipMouseEnter(e, row, col));
-            cell.addEventListener('mouseup', () => handleZipMouseUp());
+            // Mouse events
+            cell.addEventListener('mousedown', startDrawing);
+            cell.addEventListener('mouseenter', continueDrawing);
+            cell.addEventListener('mouseup', stopDrawing);
+            
+            // Touch events for mobile
+            cell.addEventListener('touchstart', handleTouchStart, {passive: false});
+            cell.addEventListener('touchmove', handleTouchMove, {passive: false});
+            cell.addEventListener('touchend', stopDrawing);
             
             grid.appendChild(cell);
         }
     }
     
-    container.appendChild(grid);
-    
-    const legend = document.createElement('div');
-    legend.className = 'zip-legend';
-    legend.innerHTML = '<strong>Правило:</strong> Заполни все клетки, проходя через числа от 1 до 7 по порядку. Финиш должен быть на числе 7.';
-    container.appendChild(legend);
-    
-    renderZip();
-    document.addEventListener('mouseup', handleZipMouseUp);
+    document.addEventListener('mouseup', stopDrawing);
+    document.addEventListener('touchend', stopDrawing);
 }
 
-function handleZipMouseDown(e, row, col) {
+function handleTouchStart(e) {
     e.preventDefault();
-    const cellValue = gameState.zipGrid[row][col];
-    if (gameState.zipPath.length === 0 && cellValue === 1) {
-        gameState.zipDrawing = true;
-        gameState.zipPath = [[row, col]];
-        renderZip();
-    } else if (gameState.zipPath.length > 0) {
-        const lastPos = gameState.zipPath[gameState.zipPath.length - 1];
-        if (lastPos[0] === row && lastPos[1] === col) {
-            gameState.zipDrawing = true;
-        }
+    const touch = e.touches[0];
+    const element = document.elementFromPoint(touch.clientX, touch.clientY);
+    if (element && element.classList.contains('zip-cell')) {
+        startDrawing({target: element});
     }
 }
 
-function handleZipMouseEnter(e, row, col) {
-    if (!gameState.zipDrawing || gameState.zipPath.length === 0) return;
+function handleTouchMove(e) {
+    e.preventDefault();
+    const touch = e.touches[0];
+    const element = document.elementFromPoint(touch.clientX, touch.clientY);
+    if (element && element.classList.contains('zip-cell')) {
+        continueDrawing({target: element});
+    }
+}
+
+function startDrawing(e) {
+    const cell = e.target;
+    if (!cell.classList.contains('zip-cell')) return;
+    
+    gameState.zipDrawing = true;
+    gameState.zipPath = [];
+    
+    const row = parseInt(cell.dataset.row);
+    const col = parseInt(cell.dataset.col);
+    gameState.zipPath.push([row, col]);
+    
+    updateZipVisuals();
+}
+
+function continueDrawing(e) {
+    if (!gameState.zipDrawing) return;
+    
+    const cell = e.target;
+    if (!cell.classList.contains('zip-cell')) return;
+    
+    const row = parseInt(cell.dataset.row);
+    const col = parseInt(cell.dataset.col);
     
     const lastCell = gameState.zipPath[gameState.zipPath.length - 1];
-    const [lastRow, lastCol] = lastCell;
-    const isAdjacent = (Math.abs(lastRow - row) === 1 && lastCol === col) || 
-                       (Math.abs(lastCol - col) === 1 && lastRow === row);
+    if (!lastCell) return;
     
-    if (!isAdjacent) return;
+    const rowDiff = Math.abs(row - lastCell[0]);
+    const colDiff = Math.abs(col - lastCell[1]);
     
-    if (gameState.zipPath.length >= 2) {
-        const prevCell = gameState.zipPath[gameState.zipPath.length - 2];
-        if (prevCell[0] === row && prevCell[1] === col) {
-            gameState.zipPath.pop();
-            renderZip();
-            return;
+    if (rowDiff + colDiff === 1) {
+        const alreadyInPath = gameState.zipPath.some(([r, c]) => r === row && c === col);
+        if (!alreadyInPath) {
+            gameState.zipPath.push([row, col]);
+            updateZipVisuals();
         }
-    }
-    
-    const alreadyInPath = gameState.zipPath.some(([r, c]) => r === row && c === col);
-    if (alreadyInPath) return;
-    
-    const cellValue = gameState.zipGrid[row][col];
-    const currentNumbers = gameState.zipPath.filter(([r, c]) => gameState.zipGrid[r][c] !== null).length;
-    const expectedNextNumber = currentNumbers + 1;
-    
-    if (cellValue === null || cellValue === expectedNextNumber) {
-        gameState.zipPath.push([row, col]);
-        renderZip();
     }
 }
 
-function handleZipMouseUp() {
+function stopDrawing() {
     gameState.zipDrawing = false;
 }
 
-function renderZip() {
-    const cells = document.querySelectorAll('.zip-cell');
+function updateZipVisuals() {
+    const cells = document.querySelectorAll('#zipGrid .zip-cell');
     cells.forEach(cell => {
         const row = parseInt(cell.dataset.row);
         const col = parseInt(cell.dataset.col);
+        const inPath = gameState.zipPath.some(([r, c]) => r === row && c === col);
         
-        cell.classList.remove('in-path');
+        if (inPath) {
+            cell.classList.add('in-path');
+        } else if (!cell.classList.contains('has-number')) {
+            cell.classList.remove('in-path');
+        }
         
         const numberData = gameState.zipNumbers.find(n => n.row === row && n.col === col);
         if (numberData) {
             cell.textContent = numberData.num;
-        } else {
-            cell.textContent = '';
-        }
-        
-        const isInPath = gameState.zipPath.some(([r, c]) => r === row && c === col);
-        if (isInPath) {
-            cell.classList.add('in-path');
         }
     });
 }
 
 function resetZip() {
-    initializeZip();
-    document.getElementById('feedback1').textContent = '';
-    document.getElementById('feedback1').className = 'feedback';
+    gameState.zipPath = [];
+    updateZipVisuals();
+    document.getElementById('feedback1').classList.add('hidden');
 }
 
-function checkZipSolution() {
-    if (gameState.zipPath.length !== 36) return false;
-    const lastCell = gameState.zipPath[gameState.zipPath.length - 1];
-    const [lastRow, lastCol] = lastCell;
-    if (gameState.zipGrid[lastRow][lastCol] !== 7) return false;
+function checkZip() {
+    const correctPath = [
+        [0,0],[0,1],[0,2],[0,3],[0,4],[0,5],
+        [1,5],[2,5],[3,5],[4,5],[5,5],
+        [5,4],[5,3],[5,2],[5,1],[5,0],
+        [4,0],[3,0],[2,0],[1,0],
+        [1,1],[1,2],[1,3],[1,4],
+        [2,4],[3,4],[4,4],
+        [4,3],[4,2],[4,1],
+        [3,1],[2,1],
+        [2,2],[2,3],
+        [3,3],[3,2]
+    ];
     
-    let currentNum = 1;
-    for (let i = 0; i < gameState.zipPath.length; i++) {
-        const [row, col] = gameState.zipPath[i];
-        const cellValue = gameState.zipGrid[row][col];
-        if (cellValue !== null) {
-            if (cellValue !== currentNum) return false;
-            currentNum++;
-        }
+    const feedback = document.getElementById('feedback1');
+    
+    console.log('Длина пути:', gameState.zipPath.length, 'ожидается:', correctPath.length);
+    console.log('Ваш путь:', gameState.zipPath);
+    console.log('Правильный путь:', correctPath);
+    
+    if (gameState.zipPath.length === correctPath.length &&
+        gameState.zipPath.every(([r, c], i) => 
+            correctPath[i][0] === r && correctPath[i][1] === c)) {
+        feedback.textContent = '✓ Правильно! Переходим к следующей головоломке!';
+        feedback.className = 'feedback correct';
+        feedback.classList.remove('hidden');
+        
+        gameState.completedPuzzles++;
+        updateProgress();
+        
+        setTimeout(() => showNextPuzzle(), 1500);
+    } else {
+        feedback.textContent = '✗ Попробуй еще раз! Путь должен идти по спирали через все клетки.';
+        feedback.className = 'feedback incorrect';
+        feedback.classList.remove('hidden');
     }
-    return currentNum === 8;
 }
 
-// =============== QUEENS PUZZLE ===============
+// ==================== QUEENS PUZZLE ====================
 
-function initializeQueens() {
-    const container = document.getElementById('queensBoard');
-    container.innerHTML = '';
-    gameState.queensGrid = Array(6).fill().map(() => Array(6).fill(false));
+function initQueens() {
+    const grid = document.getElementById('queensGrid');
+    grid.innerHTML = '';
     
-    const grid = document.createElement('div');
-    grid.className = 'queens-grid';
-    
-    const regionColors = ['#FFE5E5', '#E5F3FF', '#E5FFE5', '#FFF5E5', '#F3E5FF', '#FFE5F3'];
+    const regionColors = [
+        '#FFB6C1', '#FFD700', '#98FB98', 
+        '#87CEEB', '#DDA0DD', '#F0E68C'
+    ];
     
     for (let row = 0; row < 6; row++) {
         for (let col = 0; col < 6; col++) {
@@ -247,22 +285,15 @@ function initializeQueens() {
             grid.appendChild(cell);
         }
     }
-    
-    container.appendChild(grid);
-    
-    const legend = document.createElement('div');
-    legend.className = 'queens-legend';
-    legend.innerHTML = '<strong>Правило:</strong> Расставь 6 ферзей так, чтобы они не атаковали друг друга. В каждом регионе (цвете) должен быть ровно 1 ферзь.';
-    container.appendChild(legend);
 }
 
 function toggleQueen(row, col) {
     gameState.queensGrid[row][col] = !gameState.queensGrid[row][col];
-    renderQueens();
+    updateQueensVisuals();
 }
 
-function renderQueens() {
-    const cells = document.querySelectorAll('.queens-cell');
+function updateQueensVisuals() {
+    const cells = document.querySelectorAll('#queensGrid .queens-cell');
     cells.forEach(cell => {
         const row = parseInt(cell.dataset.row);
         const col = parseInt(cell.dataset.col);
@@ -271,60 +302,51 @@ function renderQueens() {
 }
 
 function resetQueens() {
-    initializeQueens();
-    document.getElementById('feedback2').textContent = '';
-    document.getElementById('feedback2').className = 'feedback';
+    gameState.queensGrid = Array(6).fill().map(() => Array(6).fill(false));
+    updateQueensVisuals();
+    document.getElementById('feedback2').classList.add('hidden');
 }
 
-function checkQueensSolution() {
-    let queenCount = 0;
-    const queens = [];
+function checkQueens() {
+    const correctPositions = [[0,1],[1,3],[2,5],[3,0],[4,2],[5,4]];
+    const feedback = document.getElementById('feedback2');
     
-    for (let row = 0; row < 6; row++) {
-        for (let col = 0; col < 6; col++) {
-            if (gameState.queensGrid[row][col]) {
-                queenCount++;
-                queens.push([row, col]);
+    let placedQueens = [];
+    for (let r = 0; r < 6; r++) {
+        for (let c = 0; c < 6; c++) {
+            if (gameState.queensGrid[r][c]) {
+                placedQueens.push([r, c]);
             }
         }
     }
     
-    if (queenCount !== 6) return false;
-    
-    for (let i = 0; i < queens.length; i++) {
-        for (let j = i + 1; j < queens.length; j++) {
-            const [r1, c1] = queens[i];
-            const [r2, c2] = queens[j];
-            
-            if (r1 === r2 || c1 === c2) return false;
-            if (Math.abs(r1 - r2) === Math.abs(c1 - c2)) return false;
-        }
+    if (placedQueens.length === 6 &&
+        placedQueens.every(([r, c]) => 
+            correctPositions.some(([cr, cc]) => cr === r && cc === c))) {
+        feedback.textContent = '✓ Отлично! Все ферзи расставлены правильно!';
+        feedback.className = 'feedback correct';
+        feedback.classList.remove('hidden');
+        
+        gameState.completedPuzzles++;
+        updateProgress();
+        
+        setTimeout(() => showNextPuzzle(), 1500);
+    } else {
+        feedback.textContent = '✗ Неправильно. Проверь: в каждом регионе, строке и столбце должен быть ровно один ферзь.';
+        feedback.className = 'feedback incorrect';
+        feedback.classList.remove('hidden');
     }
-    
-    const regionsWithQueens = new Set();
-    for (const [row, col] of queens) {
-        const region = gameState.queensRegions[row][col];
-        if (regionsWithQueens.has(region)) return false;
-        regionsWithQueens.add(region);
-    }
-    
-    return regionsWithQueens.size === 6;
 }
 
-// =============== TANGO PUZZLE ===============
+// ==================== TANGO PUZZLE ====================
 
-function initializeTango() {
-    const container = document.getElementById('tangoBoard');
-    container.innerHTML = '';
-    gameState.tangoGrid = Array(6).fill().map(() => Array(6).fill(null));
+function initTango() {
+    const grid = document.getElementById('tangoGrid');
+    grid.innerHTML = '';
     
-    // Установка фиксированных клеток
-    gameState.tangoFixed.forEach(({row, col, value}) => {
-        gameState.tangoGrid[row][col] = value;
+    gameState.tangoFixed.forEach(([row, col, val]) => {
+        gameState.tangoGrid[row][col] = val;
     });
-    
-    const grid = document.createElement('div');
-    grid.className = 'tango-grid';
     
     for (let row = 0; row < 6; row++) {
         for (let col = 0; col < 6; col++) {
@@ -333,7 +355,7 @@ function initializeTango() {
             cell.dataset.row = row;
             cell.dataset.col = col;
             
-            const isFixed = gameState.tangoFixed.some(f => f.row === row && f.col === col);
+            const isFixed = gameState.tangoFixed.some(([r, c]) => r === row && c === col);
             if (isFixed) {
                 cell.classList.add('fixed');
             } else {
@@ -344,29 +366,25 @@ function initializeTango() {
         }
     }
     
-    container.appendChild(grid);
-    
-    const legend = document.createElement('div');
-    legend.className = 'tango-legend';
-    legend.innerHTML = '<strong>Правила:</strong> 1) В каждой строке и столбце — 3 луны и 3 солнца. 2) Нельзя ставить три одинаковых подряд. 3) Все строки и столбцы уникальны. 4) Серые клетки зафиксированы.<br>Клик: пусто → солнце → луна → пусто.';
-    container.appendChild(legend);
-    
-    renderTango();
+    updateTangoVisuals();
 }
 
 function toggleTangoCell(row, col) {
-    if (gameState.tangoGrid[row][col] === null) {
-        gameState.tangoGrid[row][col] = 1; // sun first
-    } else if (gameState.tangoGrid[row][col] === 1) {
-        gameState.tangoGrid[row][col] = 0; // then moon
+    const current = gameState.tangoGrid[row][col];
+    
+    if (current === null) {
+        gameState.tangoGrid[row][col] = 1;
+    } else if (current === 1) {
+        gameState.tangoGrid[row][col] = 0;
     } else {
-        gameState.tangoGrid[row][col] = null; // then empty
+        gameState.tangoGrid[row][col] = null;
     }
-    renderTango();
+    
+    updateTangoVisuals();
 }
 
-function renderTango() {
-    const cells = document.querySelectorAll('.tango-cell');
+function updateTangoVisuals() {
+    const cells = document.querySelectorAll('#tangoGrid .tango-cell');
     cells.forEach(cell => {
         const row = parseInt(cell.dataset.row);
         const col = parseInt(cell.dataset.col);
@@ -386,144 +404,92 @@ function renderTango() {
 }
 
 function resetTango() {
-    initializeTango();
-    document.getElementById('feedback3').textContent = '';
-    document.getElementById('feedback3').className = 'feedback';
+    gameState.tangoGrid = Array(6).fill().map(() => Array(6).fill(null));
+    gameState.tangoFixed.forEach(([row, col, val]) => {
+        gameState.tangoGrid[row][col] = val;
+    });
+    updateTangoVisuals();
+    document.getElementById('feedback3').classList.add('hidden');
 }
 
-function checkTangoSolution() {
-    // Check all cells filled
-    for (let row = 0; row < 6; row++) {
-        for (let col = 0; col < 6; col++) {
-            if (gameState.tangoGrid[row][col] === null) return false;
-        }
-    }
+function checkTango() {
+    const feedback = document.getElementById('feedback3');
     
-    // Rule 1: Check rows and columns have 3 moons and 3 suns
-    for (let i = 0; i < 6; i++) {
-        let rowMoons = 0, rowSuns = 0, colMoons = 0, colSuns = 0;
-        for (let j = 0; j < 6; j++) {
-            if (gameState.tangoGrid[i][j] === 0) rowMoons++;
-            if (gameState.tangoGrid[i][j] === 1) rowSuns++;
-            if (gameState.tangoGrid[j][i] === 0) colMoons++;
-            if (gameState.tangoGrid[j][i] === 1) colSuns++;
-        }
-        if (rowMoons !== 3 || rowSuns !== 3 || colMoons !== 3 || colSuns !== 3) return false;
-    }
-    
-    // Rule 2: No three in a row (horizontal or vertical)
-    for (let row = 0; row < 6; row++) {
-        for (let col = 0; col < 4; col++) {
-            if (gameState.tangoGrid[row][col] === gameState.tangoGrid[row][col+1] && 
-                gameState.tangoGrid[row][col] === gameState.tangoGrid[row][col+2]) {
-                return false;
-            }
-        }
-    }
-    for (let col = 0; col < 6; col++) {
-        for (let row = 0; row < 4; row++) {
-            if (gameState.tangoGrid[row][col] === gameState.tangoGrid[row+1][col] && 
-                gameState.tangoGrid[row][col] === gameState.tangoGrid[row+2][col]) {
-                return false;
-            }
-        }
-    }
-    
-    // Rule 3: All rows unique
-    const rows = gameState.tangoGrid.map(row => row.join(','));
-    if (new Set(rows).size !== 6) return false;
-    
-    // Rule 3: All columns unique
-    const cols = [];
-    for (let col = 0; col < 6; col++) {
-        const column = [];
-        for (let row = 0; row < 6; row++) {
-            column.push(gameState.tangoGrid[row][col]);
-        }
-        cols.push(column.join(','));
-    }
-    if (new Set(cols).size !== 6) return false;
-    
-    return true;
-}
-
-// =============== GENERAL FUNCTIONS ===============
-
-function checkAnswer(puzzleNumber) {
-    const feedbackElement = document.getElementById('feedback' + puzzleNumber);
-    let isCorrect = false;
-    
-    if (puzzleNumber === 1) {
-        isCorrect = checkZipSolution();
-    } else if (puzzleNumber === 2) {
-        isCorrect = checkQueensSolution();
-    } else if (puzzleNumber === 3) {
-        isCorrect = checkTangoSolution();
-    }
+    const isCorrect = gameState.tangoGrid.every((row, r) =>
+        row.every((val, c) => val === gameState.tangoSolution[r][c])
+    );
     
     if (isCorrect) {
-        feedbackElement.textContent = '🎉 Правильно! Отличная работа!';
-        feedbackElement.className = 'feedback correct';
-        setTimeout(() => {
-            gameState.completedPuzzles++;
-            updateProgress();
-            
-            if (gameState.completedPuzzles < 3) {
-                document.getElementById('puzzle' + puzzleNumber).classList.add('hidden');
-                document.getElementById('puzzle' + (puzzleNumber + 1)).classList.remove('hidden');
-                if (puzzleNumber === 1) {
-                    initializeQueens();
-                } else if (puzzleNumber === 2) {
-                    initializeTango();
-                }
-            } else {
-                finishGame();
-            }
-        }, 1500);
+        feedback.textContent = '✓ Превосходно! Головоломка решена!';
+        feedback.className = 'feedback correct';
+        feedback.classList.remove('hidden');
+        
+        gameState.completedPuzzles++;
+        updateProgress();
+        
+        setTimeout(() => showNextPuzzle(), 1500);
     } else {
-        if (puzzleNumber === 1) {
-            feedbackElement.textContent = '❌ Попробуй еще раз! Заполни все клетки, проходя через числа 1-7, и закончи на числе 7.';
-        } else if (puzzleNumber === 2) {
-            feedbackElement.textContent = '❌ Попробуй еще раз! Проверь, что ферзи не атакуют друг друга и в каждом регионе по 1 ферзю.';
-        } else if (puzzleNumber === 3) {
-            feedbackElement.textContent = '❌ Попробуй еще раз! Проверь все правила: 3 луны и 3 солнца в каждой строке/столбце, нет трёх подряд, все строки и столбцы уникальны.';
-        }
-        feedbackElement.className = 'feedback incorrect';
+        feedback.textContent = '✗ Еще не то. Проверь: равное количество в строках/столбцах, нет трех подряд.';
+        feedback.className = 'feedback incorrect';
+        feedback.classList.remove('hidden');
     }
 }
 
-function finishGame() {
+// ==================== QUESTIONS ====================
+
+function checkAnswer(questionNum, selectedAnswer) {
+    const feedback = document.getElementById(`feedback${questionNum + 3}`);
+    const correctAnswer = gameState.answers[questionNum];
+    
+    if (selectedAnswer === correctAnswer) {
+        feedback.textContent = '✓ Правильно!';
+        feedback.className = 'feedback correct';
+        feedback.classList.remove('hidden');
+        
+        gameState.completedPuzzles++;
+        updateProgress();
+        
+        const buttons = document.querySelectorAll(`#puzzle${questionNum + 3} .option-btn`);
+        buttons.forEach(btn => btn.disabled = true);
+        
+        setTimeout(() => showNextPuzzle(), 1500);
+    } else {
+        feedback.textContent = '✗ Неправильно, попробуй еще раз!';
+        feedback.className = 'feedback incorrect';
+        feedback.classList.remove('hidden');
+        
+        setTimeout(() => {
+            feedback.classList.add('hidden');
+        }, 2000);
+    }
+}
+
+// ==================== FINISH ====================
+
+function finishGame(success) {
     clearInterval(gameState.timerInterval);
-    const elapsed = Date.now() - gameState.startTime;
-    const minutes = Math.floor(elapsed / 60000);
-    const seconds = Math.floor((elapsed % 60000) / 1000);
-    const timeLimit = 2.5 * 60 * 1000; // 2.5 минуты
     
     document.getElementById('gamePage').classList.add('hidden');
+    
     const resultPage = document.getElementById('resultPage');
     resultPage.classList.remove('hidden');
-    document.getElementById('finalTime').textContent = minutes + ':' + String(seconds).padStart(2, '0');
     
-    if (elapsed <= timeLimit) {
-        resultPage.classList.remove('failure');
-        resultPage.classList.add('success');
-        document.getElementById('resultTitle').textContent = '🎉 ПОЗДРАВЛЯЕМ, АРТЁМ!';
-        document.getElementById('resultMessage').innerHTML = 'Ты справился за отведенное время!<br>Твой подарок ждёт тебя 🎁';
-        document.getElementById('certificateSection').classList.remove('hidden');
-    } else {
-        resultPage.classList.remove('success');
+    if (!success) {
         resultPage.classList.add('failure');
-        document.getElementById('resultTitle').textContent = '⏰ Время вышло!';
-        document.getElementById('resultMessage').innerHTML = 'Но ты все равно молодец!<br>Твой подарок всё равно твой 🎁';
-        document.getElementById('certificateSection').classList.remove('hidden');
+        document.querySelector('.result-icon').textContent = '⏱️';
+        document.querySelector('.result-title').textContent = 'Время вышло!';
+        document.querySelector('.result-message').textContent = 'Не расстраивайся! Попробуй еще раз!';
+        document.querySelector('.voucher-box h3').textContent = 'Попробуй снова!';
+        document.querySelector('.voucher-box p').textContent = 'У тебя обязательно получится!';
+        document.querySelector('.btn-voucher').style.display = 'none';
+    } else {
+        const elapsed = Date.now() - gameState.startTime;
+        const minutes = Math.floor(elapsed / 60000);
+        const seconds = Math.floor((elapsed % 60000) / 1000);
+        document.getElementById('finalTime').textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
     }
-}
-
-function retryGame() {
-    location.reload();
 }
 
 function downloadVoucher() {
-    // Открываем voucher.pdf в новой вкладке
     window.open('voucher.pdf', '_blank');
 }

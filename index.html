@@ -2,8 +2,8 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>🎉 С Днем Рождения, Артём! 🎉</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🎉 С Днем Рождения, Артём! ��</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -17,9 +17,9 @@
                 <h3>Что тебя ждет:</h3>
                 <ul>
                     <li>3 головоломки в стиле LinkedIn Games</li>
-                    <li>Таймер запустится после нажатия "Начать"</li>
-                    <li>Пройди за 2.5 минуты или быстрее</li>
-                    <li>Получи свой именной подарок!</li>
+                    <li>4 вопроса о тебе</li>
+                    <li>Таймер на 2.5 минуты</li>
+                    <li>Получи свой подарок в конце!</li>
                 </ul>
             </div>
             <button class="btn-start" onclick="startGame()">🚀 Начать Квест!</button>
@@ -30,45 +30,115 @@
             <div class="header">
                 <div class="progress-container">
                     <span class="progress-label">Прогресс:</span>
-                    <span class="progress" id="progress">0/3</span>
+                    <span class="progress" id="progress">0/7</span>
                 </div>
                 <div class="timer-container">
                     <span class="timer-label">⏱️ Время:</span>
-                    <span class="timer" id="timer">00:00</span>
+                    <span class="timer" id="timer">2:30</span>
                 </div>
             </div>
 
             <!-- Puzzle 1: Zip -->
             <div class="puzzle" id="puzzle1">
-                <h2>Головоломка 1: Zip 🎯</h2>
-                <div id="zipBoard"></div>
-                <div class="feedback" id="feedback1"></div>
+                <h2>Головоломка 1: Zip 🧩</h2>
+                <div class="zip-legend">
+                    Нарисуй путь через все клетки, начиная с 1 и заканчивая на 7. Путь должен идти по спирали.
+                </div>
+                <div class="zip-grid" id="zipGrid"></div>
+                <div class="feedback hidden" id="feedback1"></div>
                 <div class="button-group">
                     <button class="btn-secondary" onclick="resetZip()">🔄 Сброс</button>
-                    <button class="btn-primary" onclick="checkAnswer(1)">✓ Проверить</button>
+                    <button class="btn-primary" onclick="checkZip()">✓ Проверить решение</button>
                 </div>
             </div>
 
             <!-- Puzzle 2: Queens -->
             <div class="puzzle hidden" id="puzzle2">
                 <h2>Головоломка 2: Queens ♛</h2>
-                <div id="queensBoard"></div>
-                <div class="feedback" id="feedback2"></div>
+                <div class="queens-legend">
+                    Расставь 6 ферзей так, чтобы в каждом регионе, строке и столбце был ровно один ферзь.
+                </div>
+                <div class="queens-grid" id="queensGrid"></div>
+                <div class="feedback hidden" id="feedback2"></div>
                 <div class="button-group">
                     <button class="btn-secondary" onclick="resetQueens()">🔄 Сброс</button>
-                    <button class="btn-primary" onclick="checkAnswer(2)">✓ Проверить</button>
+                    <button class="btn-primary" onclick="checkQueens()">✓ Проверить решение</button>
                 </div>
             </div>
 
             <!-- Puzzle 3: Tango -->
             <div class="puzzle hidden" id="puzzle3">
-                <h2>Головоломка 3: Tango 🌙☀️</h2>
-                <div id="tangoBoard"></div>
-                <div class="feedback" id="feedback3"></div>
+                <h2>Головоломка 3: Tango 🌓</h2>
+                <div class="tango-legend">
+                    Заполни сетку так, чтобы в каждой строке и столбце было поровну синих и золотых кружков, 
+                    и никакие три одинаковых кружка не стояли подряд по горизонтали или вертикали.
+                </div>
+                <div class="tango-grid" id="tangoGrid"></div>
+                <div class="feedback hidden" id="feedback3"></div>
                 <div class="button-group">
                     <button class="btn-secondary" onclick="resetTango()">🔄 Сброс</button>
-                    <button class="btn-primary" onclick="checkAnswer(3)">✓ Проверить</button>
+                    <button class="btn-primary" onclick="checkTango()">✓ Проверить решение</button>
                 </div>
+            </div>
+
+            <!-- Question 1 -->
+            <div class="puzzle hidden" id="puzzle4">
+                <h2>Вопрос 1: Картинг 🏎️</h2>
+                <div class="question-text">
+                    Какое твое лучшее время на картинге?
+                </div>
+                <div class="options-grid">
+                    <button class="option-btn" onclick="checkAnswer(1, '27.064')">27.064</button>
+                    <button class="option-btn" onclick="checkAnswer(1, '26.979')">26.979</button>
+                    <button class="option-btn" onclick="checkAnswer(1, '26.955')">26.955</button>
+                    <button class="option-btn" onclick="checkAnswer(1, '27.455')">27.455</button>
+                </div>
+                <div class="feedback hidden" id="feedback4"></div>
+            </div>
+
+            <!-- Question 2 -->
+            <div class="puzzle hidden" id="puzzle5">
+                <h2>Вопрос 2: Мотоспорт 🏁</h2>
+                <div class="question-text">
+                    Какой твой любимый вид мотоспорта?
+                </div>
+                <div class="options-grid">
+                    <button class="option-btn" onclick="checkAnswer(2, 'Формула 1')">Формула 1</button>
+                    <button class="option-btn" onclick="checkAnswer(2, 'MotoGP')">MotoGP</button>
+                    <button class="option-btn" onclick="checkAnswer(2, 'NASCAR')">NASCAR</button>
+                    <button class="option-btn" onclick="checkAnswer(2, 'WRC')">WRC</button>
+                </div>
+                <div class="feedback hidden" id="feedback5"></div>
+            </div>
+
+            <!-- Question 3 -->
+            <div class="puzzle hidden" id="puzzle6">
+                <h2>Вопрос 3: Лучший гонщик 🏆</h2>
+                <div class="question-text">
+                    Кто самый лучший гонщик, какой <strong>твой</strong> ответ?
+                </div>
+                <div class="options-grid">
+                    <button class="option-btn" onclick="checkAnswer(3, 'Роман')">Роман</button>
+                    <button class="option-btn" onclick="checkAnswer(3, 'Я')">Я</button>
+                    <button class="option-btn" onclick="checkAnswer(3, 'Макс Ферстапен')">Макс Ферстапен</button>
+                    <button class="option-btn" onclick="checkAnswer(3, 'Ландо Норрис')">Ландо Норрис</button>
+                </div>
+                <div class="feedback hidden" id="feedback6"></div>
+            </div>
+
+            <!-- Question 4 -->
+            <div class="puzzle hidden" id="puzzle7">
+                <h2>Вопрос 4: Машина Виолетты 🚗</h2>
+                <div class="question-text">
+                    Какая машина у Виолетты?
+                </div>
+                <div class="options-grid">
+                    <button class="option-btn" onclick="checkAnswer(4, 'Hyundai i20')">Hyundai i20</button>
+                    <button class="option-btn" onclick="checkAnswer(4, 'Hyundai i30')">Hyundai i30</button>
+                    <button class="option-btn" onclick="checkAnswer(4, 'Mercedes A180')">Mercedes A180</button>
+                    <button class="option-btn" onclick="checkAnswer(4, 'Артем')">Артем</button>
+                </div>
+                <div class="feedback hidden" id="feedback7"></div>
             </div>
         </div>
 
@@ -76,27 +146,30 @@
         <div class="result-page hidden" id="resultPage">
             <div class="result-content">
                 <div class="result-icon">🎉</div>
-                <h1 class="result-title" id="resultTitle">ПОЗДРАВЛЯЕМ, АРТЁМ!</h1>
-                <p class="result-message" id="resultMessage">Ты справился за отведенное время!</p>
+                <h1 class="result-title">Поздравляем!</h1>
+                <p class="result-message">Артём, ты прошел все испытания! Время получить свой подарок! 🎁</p>
+                
                 <div class="result-stats">
                     <div class="stat-item">
-                        <div class="stat-value" id="finalTime">0:00</div>
-                        <div class="stat-label">Твоё время</div>
+                        <div class="stat-value" id="finalTime">--:--</div>
+                        <div class="stat-label">Время</div>
                     </div>
                     <div class="stat-item">
-                        <div class="stat-value">3/3</div>
-                        <div class="stat-label">Головоломок решено</div>
+                        <div class="stat-value">7/7</div>
+                        <div class="stat-label">Выполнено</div>
                     </div>
                 </div>
-                <div class="certificate-section" id="certificateSection">
+
+                <div class="certificate-section">
                     <div class="voucher-box">
                         <div class="voucher-icon">🎁</div>
                         <h3>Твой подарок готов!</h3>
-                        <p>Нажми на кнопку, чтобы узнать, что тебя ждёт</p>
-                        <button class="btn-voucher" onclick="downloadVoucher()">📄 Открыть подарок</button>
+                        <p>Нажми на кнопку ниже, чтобы получить свой подарок</p>
+                        <button class="btn-voucher" onclick="downloadVoucher()">🎉 Получить подарок!</button>
                     </div>
                 </div>
-                <button class="btn-secondary" onclick="retryGame()">🔄 Попробовать ещё раз</button>
+
+                <button class="btn-secondary" onclick="location.reload()">🔄 Начать заново</button>
             </div>
         </div>
     </div>

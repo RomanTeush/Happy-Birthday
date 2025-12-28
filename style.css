@@ -645,3 +645,53 @@ body {
 .hidden {
     display: none !important;
 }
+
+/* =============== QUESTIONS =============== */
+
+.question-text {
+    font-size: 1.3em;
+    color: #333;
+    margin: 30px 0;
+    padding: 20px;
+    background: #f8f9fa;
+    border-radius: 15px;
+    text-align: center;
+    line-height: 1.6;
+}
+
+.options-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+    max-width: 600px;
+    margin: 30px auto;
+}
+
+.option-btn {
+    background: white;
+    color: #667eea;
+    border: 2px solid #667eea;
+    padding: 20px 30px;
+    font-size: 1.1em;
+    font-weight: bold;
+    border-radius: 15px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-align: center;
+}
+
+.option-btn:hover:not(:disabled) {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+}
+
+.option-btn:active:not(:disabled) {
+    transform: translateY(-1px);
+}
+
+.option-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
